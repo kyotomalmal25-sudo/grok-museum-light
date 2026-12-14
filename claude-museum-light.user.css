@@ -1,7 +1,7 @@
 /* ==UserStyle==
 @name         Claude — Museum Light
 @namespace    https://github.com/kyotomalmal25-sudo/grok-museum-light
-@version      2.6.0
+@version      2.8.0
 @author       チンパンジー (Chimpanzee)
 @license      CC0-1.0
 @description  Claudeのライト表示を、くすんだ紙色と墨色の文字で落ち着いた雰囲気に。サイドバーは角丸の浮いたカードに。
@@ -28,8 +28,10 @@
     --m-raised: linear-gradient(180deg, #fbf9f4 0%, #f5f2ea 100%);   /* sidebar card + composer */
     --m-highlight: inset 0 1px 0 rgba(255, 255, 255, .9);
     --m-shadow: 0 18px 40px -28px rgba(60, 50, 40, .35), 0 2px 10px -4px rgba(60, 50, 40, .10);
+    --m-accent: #d97757;         /* Claude orange: meters, switches, focus */
+    --m-accent-ink: #a84f33;     /* darker orange for link text on paper */
 
-    /* Claude's own design tokens (accent colors are left native) */
+    /* Claude's own design tokens (accent colors: see section 6) */
     --cds-surface-0: var(--m-paper) !important;
     --cds-surface-1: var(--m-paper) !important;
     --cds-surface-2: var(--m-card) !important;
@@ -62,6 +64,12 @@
     --border-200: 41 23.5% 86.7% !important;
     --border-300: 40 19.6% 79% !important;
     --border-400: 40 19.6% 79% !important;
+
+    /* legacy accent tokens: the native blue lives here */
+    --accent-secondary-000: 14 53.4% 42.9% !important;
+    --accent-secondary-100: 15 63.1% 59.6% !important;
+    --accent-secondary-200: 15 63.1% 59.6% !important;
+    --accent-secondary-900: 20 55% 94% !important;
   }
 
   html[data-theme="claude"][data-mode="light"] body,
@@ -155,6 +163,32 @@
     background-color: #e9e4d9 !important;
   }
 
+  /* Nav rows (Library, Projects...) mark both the row and its label as
+     current, and chat rows put the current link inside a row Claude already
+     tints. Only the outer row is lit; the inner one stays clear. */
+  html[data-theme="claude"][data-mode="light"] .dframe-sidebar-body [aria-current="page"] [aria-current="page"],
+  html[data-theme="claude"][data-mode="light"] .dframe-sidebar-body [aria-current="page"][href*="/chat/"] {
+    background-color: transparent !important;
+    box-shadow: none !important;
+  }
+
+  /* 2b. Claude Duet: its rail is a separate <nav> outside .dframe-sidebar
+     that paints a cold #fafafa with a hard right border. It gets the same
+     floating paper card as the sidebar. */
+  html[data-theme="claude"][data-mode="light"] [data-testid="messages-agents-rail"] {
+    --df-web-sidebar-bg: var(--m-tray) !important;
+    margin: 12px 0 12px 12px !important;
+    background: var(--m-tray) !important;
+    border: 1px solid rgba(60, 50, 40, .05) !important;
+    border-radius: 20px !important;
+    box-shadow: 6px 0 28px -14px rgba(60, 50, 40, .12), 0 0 1px rgba(60, 50, 40, .06) !important;
+  }
+
+  html[data-theme="claude"][data-mode="light"] [data-testid="messages-agents-rail"] a[aria-current="page"] {
+    background-color: var(--m-pick) !important;
+    box-shadow: inset 0 0 0 1px var(--m-pick-line) !important;
+  }
+
   /* 3. New-chat heading: "Claude" wordmark in ink --------------------- */
   html[data-theme="claude"][data-mode="light"] [data-new-page-greeting-text] {
     display: inline-block !important;
@@ -177,14 +211,14 @@
   /* 4. Composer ------------------------------------------------------ */
   /* The composer is a .bg-surface-3 panel (no <form>); its border is a
      box-shadow ring, so the ring is redrawn here instead of a border. */
-  html[data-theme="claude"][data-mode="light"] .bg-surface-3:has([data-testid="chat-input"]) {
+  html[data-theme="claude"][data-mode="light"] :is(.bg-surface-3:has([data-testid="chat-input"]), fieldset:has([data-testid="chat-input"]) > div:has([data-testid="chat-input"])) {
     background: var(--m-tray) !important;
     box-shadow: var(--m-highlight),
                 0 0 0 1px rgba(60, 50, 40, .07),
                 0 14px 36px -18px rgba(60, 50, 40, .22) !important;
   }
 
-  html[data-theme="claude"][data-mode="light"] .bg-surface-3:has([data-testid="chat-input"]):focus-within {
+  html[data-theme="claude"][data-mode="light"] :is(.bg-surface-3:has([data-testid="chat-input"]), fieldset:has([data-testid="chat-input"]) > div:has([data-testid="chat-input"])):focus-within {
     box-shadow: var(--m-highlight),
                 0 0 0 1px rgba(60, 50, 40, .14),
                 0 14px 36px -18px rgba(60, 50, 40, .22) !important;
@@ -235,5 +269,32 @@
 
   html[data-theme="claude"][data-mode="light"] .dframe-sidebar:hover * {
     scrollbar-color: #d4cdbf transparent !important;
+  }
+
+  /* 6. Accent: Claude orange instead of the native blue -------------- */
+  /* Links */
+  html[data-theme="claude"][data-mode="light"] [role="dialog"] a[href],
+  html[data-theme="claude"][data-mode="light"] main a[href] {
+    color: var(--m-accent-ink) !important;
+  }
+
+  /* Usage meters (settings > usage): fill, then the track behind it */
+  html[data-theme="claude"][data-mode="light"] [data-usage-bar-fill] {
+    background-color: var(--m-accent) !important;
+  }
+
+  html[data-theme="claude"][data-mode="light"] :has(> [data-usage-bar-fill]) {
+    background-color: var(--m-line) !important;
+  }
+
+  /* Toggles */
+  html[data-theme="claude"][data-mode="light"] [role="switch"][aria-checked="true"],
+  html[data-theme="claude"][data-mode="light"] [role="switch"][data-state="checked"] {
+    background-color: var(--m-accent) !important;
+  }
+
+  /* Focus ring */
+  html[data-theme="claude"][data-mode="light"] :focus-visible {
+    outline-color: var(--m-accent) !important;
   }
 }
