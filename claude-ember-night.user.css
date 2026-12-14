@@ -1,7 +1,7 @@
 /* ==UserStyle==
 @name         Claude — Ember Night
 @namespace    https://github.com/kyotomalmal25-sudo/grok-museum-light
-@version      1.2.0
+@version      1.4.0
 @author       チンパンジー (Chimpanzee)
 @license      CC0-1.0
 @description  Claudeのダーク表示を、暖かい墨色の夜と残り火の光で。立ちのぼる火の粉、呼吸する灯り、ゆっくり回る入力欄の縁。
@@ -40,7 +40,7 @@
     --en-ember: #e07a4f;          /* close to the Claude spark */
     --en-ember-hot: #f4ab72;
     --en-ember-deep: #8f3d20;
-    --en-pick: rgba(224, 122, 79, .14);
+    --en-pick: rgba(224, 122, 79, .07);
     --en-hover: rgba(255, 228, 196, .05);
     --en-shadow: 0 24px 60px -28px rgba(0, 0, 0, .8), 0 2px 10px -4px rgba(0, 0, 0, .5);
     /* the night sky: grain (inline SVG, no network), low ember glow, vignette */
@@ -120,24 +120,22 @@
   }
 
   /* Rising embers: two parallax layers of tiny sparks drift upward and
-     flicker. Pure gradients, no images; painted under the content. */
-  /* .dframe-content is already absolutely positioned by Claude, so it is
-     the containing block for the ember layers; never change its position. */
-  html[data-theme="claude"][data-mode="dark"] .dframe-content {
-    isolation: isolate;
-  }
-
-  html[data-theme="claude"][data-mode="dark"] .dframe-content::before,
-  html[data-theme="claude"][data-mode="dark"] .dframe-content::after {
+     flicker. Pure gradients, no images. They used to hang off
+     .dframe-content, but Claude's newer UI made that element a zero-height
+     static block, so the layers had nothing to fill. They now live on
+     <body> as fixed layers at z-index -1: above the sky (body's background
+     is painted on the canvas) and below every part of the app. */
+  html[data-theme="claude"][data-mode="dark"] body::before,
+  html[data-theme="claude"][data-mode="dark"] body::after {
     content: "";
-    position: absolute;
+    position: fixed;
     inset: 0;
     z-index: -1;
     pointer-events: none;
     mix-blend-mode: screen;
   }
 
-  html[data-theme="claude"][data-mode="dark"] .dframe-content::before {
+  html[data-theme="claude"][data-mode="dark"] body::before {
     background-image:
       radial-gradient(circle at 12% 18%, rgba(244, 171, 114, .85) 0 1.2px, transparent 2.4px),
       radial-gradient(circle at 37% 62%, rgba(224, 122, 79, .75) 0 1px, transparent 2px),
@@ -152,7 +150,7 @@
     opacity: .55;
   }
 
-  html[data-theme="claude"][data-mode="dark"] .dframe-content::after {
+  html[data-theme="claude"][data-mode="dark"] body::after {
     background-image:
       radial-gradient(circle at 18% 40%, rgba(244, 171, 114, .6) 0 .8px, transparent 1.8px),
       radial-gradient(circle at 46% 12%, rgba(224, 122, 79, .55) 0 .7px, transparent 1.6px),
@@ -209,6 +207,18 @@
     background-image: none !important;
   }
 
+  /* On the new-chat page nothing scrolls under the top bar, so its solid
+     page-colored plate only showed up as a dark band across the sky.
+     Clear it there; every other page keeps its plate or frosted glass. */
+  html[data-theme="claude"][data-mode="dark"] body:has([data-new-page-greeting-text]) :is(header, .bg-page, .sticky.bg-page) {
+    background-color: transparent !important;
+    background-image: none !important;
+    -webkit-backdrop-filter: none !important;
+            backdrop-filter: none !important;
+    border-bottom-color: transparent !important;
+    box-shadow: none !important;
+  }
+
   /* 3. Sidebar: a floating sheet of smoked glass ---------------------- */
   html[data-theme="claude"][data-mode="dark"] .dframe-sidebar {
     background: rgba(17, 15, 13, .55) !important;
@@ -226,9 +236,9 @@
     left: 12px !important;
     height: auto !important;
     width: calc(var(--df-sidebar-width, 288px) - 12px) !important;
-    background: linear-gradient(180deg, rgba(36, 30, 26, .78) 0%, rgba(24, 21, 18, .74) 100%) !important;
-    -webkit-backdrop-filter: blur(22px) saturate(1.2);
-            backdrop-filter: blur(22px) saturate(1.2);
+    background: linear-gradient(180deg, rgba(30, 27, 24, .78) 0%, rgba(24, 21, 18, .74) 100%) !important;
+    -webkit-backdrop-filter: blur(22px);
+            backdrop-filter: blur(22px);
     border: 1px solid var(--en-line) !important;
     border-radius: 20px !important;
     box-shadow:
@@ -280,15 +290,15 @@
   /* the current row: a low ember glow with a lit edge on the left */
   html[data-theme="claude"][data-mode="dark"] .dframe-sidebar-body [aria-current="page"] {
     position: relative !important;
-    background: linear-gradient(90deg, rgba(224, 122, 79, .20) 0%, rgba(224, 122, 79, .07) 70%, rgba(224, 122, 79, .03) 100%) !important;
-    box-shadow: inset 0 0 0 1px rgba(224, 122, 79, .16) !important;
+    background: linear-gradient(90deg, rgba(224, 122, 79, .10) 0%, rgba(224, 122, 79, .04) 70%, rgba(224, 122, 79, .015) 100%) !important;
+    box-shadow: inset 0 0 0 1px rgba(224, 122, 79, .08) !important;
     color: var(--en-ink) !important;
   }
 
   html[data-theme="claude"][data-mode="dark"] .dframe-sidebar-body [aria-current="page"]::before {
     content: "";
     position: absolute;
-    left: 0;
+    left: 4px;
     top: 22%;
     bottom: 22%;
     width: 2px;
@@ -297,10 +307,59 @@
     box-shadow: 0 0 10px 1px rgba(224, 122, 79, .7);
   }
 
+  /* Chat rows: the current link sits inside a padded row that Claude already
+     tints, so the link drops its own layer (no double tint) and the lit edge
+     moves out into the row's padding instead of sitting on the first letter. */
+  html[data-theme="claude"][data-mode="dark"] .dframe-sidebar-body [aria-current="page"][href*="/chat/"] {
+    background: transparent !important;
+    box-shadow: none !important;
+    overflow: visible !important;
+  }
+
+  html[data-theme="claude"][data-mode="dark"] .dframe-sidebar-body [aria-current="page"][href*="/chat/"]::before {
+    left: -6px;
+  }
+
+  /* Nav rows (Library, Projects...) mark both the row and its label as
+     current. Only the outer one is lit; the inner one stays clear. */
+  html[data-theme="claude"][data-mode="dark"] .dframe-sidebar-body [aria-current="page"] [aria-current="page"] {
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  html[data-theme="claude"][data-mode="dark"] .dframe-sidebar-body [aria-current="page"] [aria-current="page"]::before {
+    display: none !important;
+  }
+
   html[data-theme="claude"][data-mode="dark"] .dframe-sidebar-body .df-new-circle {
     background: radial-gradient(circle at 35% 30%, rgba(244, 171, 114, .35), rgba(224, 122, 79, .12) 70%) !important;
     box-shadow: inset 0 0 0 1px rgba(224, 122, 79, .25) !important;
   }
+
+  /* 3b. Claude Duet: its rail is a separate <nav> outside .dframe-sidebar
+     that paints --df-web-sidebar-bg (a cold #1f1f1f) and a hard right
+     border. It gets the same floating smoked-glass sheet as the sidebar. */
+  html[data-theme="claude"][data-mode="dark"] [data-testid="messages-agents-rail"] {
+    --df-web-sidebar-bg: transparent !important;
+    margin: 12px 0 12px 12px !important;
+    background: linear-gradient(180deg, rgba(30, 27, 24, .78) 0%, rgba(24, 21, 18, .74) 100%) !important;
+    -webkit-backdrop-filter: blur(22px);
+            backdrop-filter: blur(22px);
+    border: 1px solid var(--en-line) !important;
+    border-radius: 20px !important;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 228, 196, .07),
+      inset 0 0 0 1px rgba(255, 228, 196, .02),
+      var(--en-shadow) !important;
+  }
+
+  /* Duet draws its own lit edge on the current row, so only the tint here */
+  html[data-theme="claude"][data-mode="dark"] [data-testid="messages-agents-rail"] a[aria-current="page"] {
+    background: linear-gradient(90deg, rgba(224, 122, 79, .10) 0%, rgba(224, 122, 79, .04) 70%, rgba(224, 122, 79, .015) 100%) !important;
+    box-shadow: inset 0 0 0 1px rgba(224, 122, 79, .08) !important;
+    color: var(--en-ink) !important;
+  }
+
 
   html[data-theme="claude"][data-mode="dark"] .dframe-sidebar * {
     scrollbar-width: thin !important;
@@ -323,7 +382,7 @@
     content: "Claude";
     display: inline-block;
     font-family: inherit;
-    font-size: clamp(40px, 4.2vw, 52px);
+    font-size: clamp(32px, 3.4vw, 42px);
     font-weight: 400;
     line-height: 1.1;
     letter-spacing: -1px;
@@ -354,7 +413,7 @@
   }
 
   /* 5. Composer: smoked glass with a slowly turning ember rim ------- */
-  html[data-theme="claude"][data-mode="dark"] .bg-surface-3:has([data-testid="chat-input"]) {
+  html[data-theme="claude"][data-mode="dark"] :is(.bg-surface-3:has([data-testid="chat-input"]), fieldset:has([data-testid="chat-input"]) > div:has([data-testid="chat-input"])) {
     background: var(--en-tray) !important;
     -webkit-backdrop-filter: blur(18px) saturate(1.15);
             backdrop-filter: blur(18px) saturate(1.15);
@@ -367,7 +426,7 @@
   }
 
   /* the rim: a conic gradient on a 1px ring, cut out with a mask */
-  html[data-theme="claude"][data-mode="dark"] .bg-surface-3:has([data-testid="chat-input"])::before {
+  html[data-theme="claude"][data-mode="dark"] :is(.bg-surface-3:has([data-testid="chat-input"]), fieldset:has([data-testid="chat-input"]) > div:has([data-testid="chat-input"]))::before {
     content: "";
     position: absolute;
     inset: 0;
@@ -388,7 +447,7 @@
     transition: opacity 240ms ease;
   }
 
-  html[data-theme="claude"][data-mode="dark"] .bg-surface-3:has([data-testid="chat-input"]):focus-within::before {
+  html[data-theme="claude"][data-mode="dark"] :is(.bg-surface-3:has([data-testid="chat-input"]), fieldset:has([data-testid="chat-input"]) > div:has([data-testid="chat-input"])):focus-within::before {
     opacity: 1;
     animation-duration: 7s;
   }
@@ -483,12 +542,12 @@
 
   /* 8. Reduced motion ----------------------------------------------- */
   @media (prefers-reduced-motion: reduce) {
-    html[data-theme="claude"][data-mode="dark"] .dframe-content::before,
-    html[data-theme="claude"][data-mode="dark"] .dframe-content::after,
+    html[data-theme="claude"][data-mode="dark"] body::before,
+    html[data-theme="claude"][data-mode="dark"] body::after,
     html[data-theme="claude"][data-mode="dark"] [data-new-page-greeting-text]::before,
     html[data-theme="claude"][data-mode="dark"] svg[data-cds="Spark"],
-    html[data-theme="claude"][data-mode="dark"] .bg-surface-3:has([data-testid="chat-input"]),
-    html[data-theme="claude"][data-mode="dark"] .bg-surface-3:has([data-testid="chat-input"])::before {
+    html[data-theme="claude"][data-mode="dark"] :is(.bg-surface-3:has([data-testid="chat-input"]), fieldset:has([data-testid="chat-input"]) > div:has([data-testid="chat-input"])),
+    html[data-theme="claude"][data-mode="dark"] :is(.bg-surface-3:has([data-testid="chat-input"]), fieldset:has([data-testid="chat-input"]) > div:has([data-testid="chat-input"]))::before {
       animation: none !important;
     }
   }
