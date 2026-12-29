@@ -1,0 +1,506 @@
+/* ==UserStyle==
+@name         ChatGPT — Charcoal Mist
+@namespace    https://github.com/kyotomalmal25-sudo/grok-museum-light
+@version      1.1.0
+@author       チンパンジー (Chimpanzee)
+@license      CC0-1.0
+@description  ChatGPTのダーク表示を、炭色の夜に流れる黒い靄で。靄に見え隠れする点の格子、薄いガラスの入力欄と銀の縁。Claudeが作りました。
+==/UserStyle== */
+
+@-moz-document domain("chatgpt.com") {
+
+  /* 0. Animatable custom property ------------------------------------ */
+  @property --cm-angle {
+    syntax: "<angle>";
+    inherits: false;
+    initial-value: 0deg;
+  }
+
+  /* 1. Palette ------------------------------------------------------- */
+  /* ChatGPT marks dark mode in more than one way; cover all of them. */
+  :root:is(.dark, [data-theme="dark"], [data-appearance-theme="dark"]) {
+    color-scheme: dark;
+    --cm-night: #141415;          /* the night: Dot Tab's charcoal */
+    --cm-plate: #19191a;          /* panels */
+    --cm-raised: #1f1f21;         /* raised surfaces */
+    --cm-glass: rgba(22, 22, 24, .72);
+    --cm-ink: #e8e8ea;
+    --cm-muted: #a8a8ae;
+    --cm-faint: #7a7a81;
+    --cm-line: rgba(255, 255, 255, .07);
+    --cm-line-strong: rgba(255, 255, 255, .13);
+    --cm-silver: #d9dde2;         /* the skin's own accent: cold silver */
+    --cm-silver-hi: #ffffff;
+    --cm-hover: rgba(255, 255, 255, .05);
+    --cm-pick: rgba(217, 221, 226, .10);
+    --cm-shadow: 0 24px 60px -28px rgba(0, 0, 0, .85), 0 2px 10px -4px rgba(0, 0, 0, .5);
+    /* film grain as an inline SVG (no network) */
+    --cm-grain: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .05 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+
+    /* ChatGPT's own tokens */
+    --color-surface: var(--cm-plate) !important;
+    --color-surface-secondary: #161617 !important;
+    --color-surface-tertiary: var(--cm-raised) !important;
+    --color-surface-elevated: #18181a !important;
+    --color-surface-elevated-secondary: #202022 !important;
+    --color-surface-card: #151517 !important;
+    --color-surface-canvas: var(--cm-night) !important;
+    --color-surface-recovery: var(--cm-plate) !important;
+    --color-background-panel: rgba(255, 255, 255, .035) !important;   /* settings panels (usage meters etc.) */
+    --color-text-primary: var(--cm-ink) !important;
+    --color-text-secondary: var(--cm-muted) !important;
+    --color-text-tertiary: var(--cm-faint) !important;
+    --color-text-primary-solid: var(--cm-night) !important;
+    --color-text-secondary-solid: var(--cm-muted) !important;
+    --color-text-primary-surface: var(--cm-ink) !important;
+    --color-text-primary-ghost: var(--cm-ink) !important;
+    --color-text-secondary-ghost: var(--cm-muted) !important;
+    --color-text-primary-outline: var(--cm-ink) !important;
+    --color-text-secondary-outline: var(--cm-muted) !important;
+    /* solid buttons and the send button follow the accent picked in
+       ChatGPT's settings (recommended: #C9CED5) */
+    --color-background-primary-solid: var(--color-accent, var(--cm-silver)) !important;
+    --color-background-primary-solid-hover: color-mix(in srgb, var(--color-accent, var(--cm-silver)) 85%, #fff) !important;
+    --color-background-primary-solid-active: color-mix(in srgb, var(--color-accent, var(--cm-silver)) 85%, #000) !important;
+    --color-background-composer-primary: var(--color-accent, var(--cm-silver)) !important;
+    --color-text-composer-primary: var(--cm-night) !important;
+    --color-background-composer-action-bar: var(--cm-raised) !important;
+    --color-background-user-message: rgba(255, 255, 255, .06) !important;
+    --color-text-user-message: var(--cm-ink) !important;
+    --color-border: var(--cm-line) !important;
+    --color-border-default: var(--cm-line) !important;
+    --color-border-primary-outline: var(--cm-line-strong) !important;
+    --color-token-bg-primary: var(--cm-plate) !important;
+    --color-token-bg-secondary: #151517 !important;
+    --color-token-bg-tertiary: var(--cm-raised) !important;
+    --color-token-main-surface-primary: transparent !important;
+    --color-token-text-primary: var(--cm-ink) !important;
+    --color-token-text-secondary: var(--cm-muted) !important;
+    --color-token-text-tertiary: var(--cm-faint) !important;
+    --color-token-text-link-foreground: var(--cm-silver) !important;
+    --color-token-input-border: var(--cm-line) !important;
+    --color-token-text-code-block-background: #0e0e0f !important;
+    --main-surface-primary: transparent !important;
+    --main-surface-secondary: var(--cm-plate) !important;
+    --sidebar-surface-primary: transparent !important;
+    --sidebar-surface-secondary: var(--cm-raised) !important;
+    --text-primary: var(--cm-ink) !important;
+    --text-secondary: var(--cm-muted) !important;
+    --text-tertiary: var(--cm-faint) !important;
+  }
+
+  /* 2. The night: charcoal, grain and a soft vignette ---------------- */
+  /* ChatGPT paints <html> black, so the night goes on <html> (the canvas)
+     and <body> stays clear. That keeps the dot and haze layers, which sit
+     at z-index -1, visible between the night and the app. */
+  :root:is(.dark, [data-theme="dark"], [data-appearance-theme="dark"]) {
+    background-color: var(--cm-night) !important;
+    background-image:
+      var(--cm-grain),
+      radial-gradient(140% 100% at 50% 40%, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, .45) 100%) !important;
+    background-attachment: fixed !important;
+  }
+
+  :root:is(.dark, [data-theme="dark"], [data-appearance-theme="dark"]) body {
+    color: var(--cm-ink) !important;
+    background: transparent !important;
+  }
+
+  :root:is(.dark, [data-theme="dark"], [data-appearance-theme="dark"]) :is(#root, [data-app-shell-frame], [data-app-shell-workspace-row], [data-app-shell-main-surface], #main, [data-app-shell-titlebar], [data-thread-scroll-footer]) {
+    background: transparent !important;
+  }
+
+  /* 3. The dots ------------------------------------------------------ */
+  /* A 14px grid, after the Dot Tab new-tab page. A faint grid of small dots
+     everywhere, and a grid of larger dots that shows only inside soft
+     patches. Each patch wanders on its own path and at its own pace, so
+     the dots swell and fade like weather, never as a repeating pattern. */
+  :root:is(.dark, [data-theme="dark"], [data-appearance-theme="dark"])::before,
+  :root:is(.dark, [data-theme="dark"], [data-appearance-theme="dark"])::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-size: 14px 14px;
+    background-position: 7px 7px;
+  }
+
+  :root:is(.dark, [data-theme="dark"], [data-appearance-theme="dark"])::before {
+    background-image: radial-gradient(circle, rgba(94, 94, 98, .09) 0 .55px, transparent 1px);
+  }
+
+  :root:is(.dark, [data-theme="dark"], [data-appearance-theme="dark"])::after {
+    background-image: radial-gradient(circle, rgba(94, 94, 98, .4) 0 1.3px, transparent 1.8px);
+    -webkit-mask-image:
+      radial-gradient(closest-side, #000 0%, rgba(0, 0, 0, .55) 50%, transparent 100%),
+      radial-gradient(closest-side, #000 0%, rgba(0, 0, 0, .55) 50%, transparent 100%),
+      radial-gradient(closest-side, #000 0%, rgba(0, 0, 0, .55) 50%, transparent 100%),
+      radial-gradient(closest-side, #000 0%, rgba(0, 0, 0, .55) 50%, transparent 100%),
+      radial-gradient(closest-side, #000 0%, rgba(0, 0, 0, .55) 50%, transparent 100%),
+      radial-gradient(closest-side, #000 0%, rgba(0, 0, 0, .55) 50%, transparent 100%);
+            mask-image:
+      radial-gradient(closest-side, #000 0%, rgba(0, 0, 0, .55) 50%, transparent 100%),
+      radial-gradient(closest-side, #000 0%, rgba(0, 0, 0, .55) 50%, transparent 100%),
+      radial-gradient(closest-side, #000 0%, rgba(0, 0, 0, .55) 50%, transparent 100%),
+      radial-gradient(closest-side, #000 0%, rgba(0, 0, 0, .55) 50%, transparent 100%),
+      radial-gradient(closest-side, #000 0%, rgba(0, 0, 0, .55) 50%, transparent 100%),
+      radial-gradient(closest-side, #000 0%, rgba(0, 0, 0, .55) 50%, transparent 100%);
+    -webkit-mask-size: 40vw 48vh, 46vw 42vh, 35vw 52vh, 50vw 45vh, 38vw 40vh, 43vw 50vh;
+            mask-size: 40vw 48vh, 46vw 42vh, 35vw 52vh, 50vw 45vh, 38vw 40vh, 43vw 50vh;
+    -webkit-mask-repeat: no-repeat;
+            mask-repeat: no-repeat;
+    animation: cm-dots 260s linear infinite;
+  }
+
+  @keyframes cm-dots {
+    0.0% { -webkit-mask-position: 63.6% 29.0%, 62.2% 5.2%, 96.6% 79.5%, 42.9% -6.5%, 7.9% 42.0%, 87.7% 25.4%; mask-position: 63.6% 29.0%, 62.2% 5.2%, 96.6% 79.5%, 42.9% -6.5%, 7.9% 42.0%, 87.7% 25.4%; }
+    5.56% { -webkit-mask-position: 41.3% 34.9%, 71.7% -6.4%, 115.8% 73.0%, 26.7% -8.2%, -5.2% 37.8%, 81.2% 36.7%; mask-position: 41.3% 34.9%, 71.7% -6.4%, 115.8% 73.0%, 26.7% -8.2%, -5.2% 37.8%, 81.2% 36.7%; }
+    11.11% { -webkit-mask-position: 16.5% 39.2%, 78.6% 1.4%, 120.9% 54.0%, 23.5% 3.7%, -7.4% 35.7%, 70.9% 55.4%; mask-position: 16.5% 39.2%, 78.6% 1.4%, 120.9% 54.0%, 23.5% 3.7%, -7.4% 35.7%, 70.9% 55.4%; }
+    16.67% { -webkit-mask-position: 0.8% 41.4%, 82.2% 20.8%, 109.6% 41.4%, 34.9% 23.5%, 2.4% 36.0%, 58.1% 72.8%; mask-position: 0.8% 41.4%, 82.2% 20.8%, 109.6% 41.4%, 34.9% 23.5%, 2.4% 36.0%, 58.1% 72.8%; }
+    22.22% { -webkit-mask-position: 1.5% 41.3%, 82.0% 32.4%, 87.1% 47.9%, 55.4% 41.9%, 19.7% 38.8%, 44.3% 80.7%; mask-position: 1.5% 41.3%, 82.0% 32.4%, 87.1% 47.9%, 55.4% 41.9%, 19.7% 38.8%, 44.3% 80.7%; }
+    27.78% { -webkit-mask-position: 18.3% 38.9%, 77.9% 24.6%, 64.1% 66.9%, 75.5% 50.5%, 36.2% 43.5%, 31.1% 75.4%; mask-position: 18.3% 38.9%, 77.9% 24.6%, 64.1% 66.9%, 75.5% 50.5%, 36.2% 43.5%, 31.1% 75.4%; }
+    33.33% { -webkit-mask-position: 43.3% 34.4%, 70.6% 5.2%, 51.2% 79.5%, 85.8% 45.0%, 44.4% 49.7%, 20.1% 59.5%; mask-position: 43.3% 34.4%, 70.6% 5.2%, 51.2% 79.5%, 85.8% 45.0%, 44.4% 49.7%, 20.1% 59.5%; }
+    38.89% { -webkit-mask-position: 64.9% 28.5%, 60.9% -6.4%, 54.5% 73.0%, 81.5% 28.2%, 40.3% 56.7%, 12.8% 40.2%; mask-position: 64.9% 28.5%, 60.9% -6.4%, 54.5% 73.0%, 81.5% 28.2%, 40.3% 56.7%, 12.8% 40.2%; }
+    44.44% { -webkit-mask-position: 72.9% 21.8%, 49.9% 1.4%, 72.4% 54.0%, 64.5% 7.8%, 25.9% 63.5%, 9.9% 26.8%; mask-position: 72.9% 21.8%, 49.9% 1.4%, 72.4% 54.0%, 64.5% 7.8%, 25.9% 63.5%, 9.9% 26.8%; }
+    50.0% { -webkit-mask-position: 63.6% 15.1%, 39.0% 20.8%, 96.6% 41.4%, 42.9% -6.5%, 7.9% 69.4%, 11.8% 25.4%; mask-position: 63.6% 15.1%, 39.0% 20.8%, 96.6% 41.4%, 42.9% -6.5%, 7.9% 69.4%, 11.8% 25.4%; }
+    55.56% { -webkit-mask-position: 41.3% 9.2%, 29.5% 32.4%, 115.8% 47.9%, 26.7% -8.2%, -5.2% 73.6%, 18.2% 36.7%; mask-position: 41.3% 9.2%, 29.5% 32.4%, 115.8% 47.9%, 26.7% -8.2%, -5.2% 73.6%, 18.2% 36.7%; }
+    61.11% { -webkit-mask-position: 16.5% 5.0%, 22.6% 24.6%, 120.9% 66.9%, 23.5% 3.7%, -7.4% 75.7%, 28.5% 55.4%; mask-position: 16.5% 5.0%, 22.6% 24.6%, 120.9% 66.9%, 23.5% 3.7%, -7.4% 75.7%, 28.5% 55.4%; }
+    66.67% { -webkit-mask-position: 0.8% 2.7%, 19.0% 5.2%, 109.6% 79.5%, 34.9% 23.5%, 2.4% 75.3%, 41.3% 72.8%; mask-position: 0.8% 2.7%, 19.0% 5.2%, 109.6% 79.5%, 34.9% 23.5%, 2.4% 75.3%, 41.3% 72.8%; }
+    72.22% { -webkit-mask-position: 1.5% 2.8%, 19.2% -6.4%, 87.1% 73.0%, 55.4% 41.9%, 19.7% 72.6%, 55.2% 80.7%; mask-position: 1.5% 2.8%, 19.2% -6.4%, 87.1% 73.0%, 55.4% 41.9%, 19.7% 72.6%, 55.2% 80.7%; }
+    77.78% { -webkit-mask-position: 18.3% 5.2%, 23.3% 1.4%, 64.1% 54.0%, 75.5% 50.5%, 36.2% 67.9%, 68.3% 75.4%; mask-position: 18.3% 5.2%, 23.3% 1.4%, 64.1% 54.0%, 75.5% 50.5%, 36.2% 67.9%, 68.3% 75.4%; }
+    83.33% { -webkit-mask-position: 43.3% 9.7%, 30.6% 20.8%, 51.2% 41.4%, 85.8% 45.0%, 44.4% 61.7%, 79.3% 59.5%; mask-position: 43.3% 9.7%, 30.6% 20.8%, 51.2% 41.4%, 85.8% 45.0%, 44.4% 61.7%, 79.3% 59.5%; }
+    88.89% { -webkit-mask-position: 64.9% 15.6%, 40.3% 32.4%, 54.5% 47.9%, 81.5% 28.2%, 40.3% 54.7%, 86.6% 40.2%; mask-position: 64.9% 15.6%, 40.3% 32.4%, 54.5% 47.9%, 81.5% 28.2%, 40.3% 54.7%, 86.6% 40.2%; }
+    94.44% { -webkit-mask-position: 72.9% 22.4%, 51.3% 24.6%, 72.4% 66.9%, 64.5% 7.8%, 25.9% 47.9%, 89.6% 26.8%; mask-position: 72.9% 22.4%, 51.3% 24.6%, 72.4% 66.9%, 64.5% 7.8%, 25.9% 47.9%, 89.6% 26.8%; }
+    100.0% { -webkit-mask-position: 63.6% 29.0%, 62.2% 5.2%, 96.6% 79.5%, 42.9% -6.5%, 7.9% 42.0%, 87.7% 25.4%; mask-position: 63.6% 29.0%, 62.2% 5.2%, 96.6% 79.5%, 42.9% -6.5%, 7.9% 42.0%, 87.7% 25.4%; }
+  }
+
+
+  /* 4. The haze ------------------------------------------------------ */
+  /* Dark haze, not white fog: soft banks of the night color drift over the
+     dots and swallow them. Every bank moves on its own, the two layers run
+     on unrelated clocks, and the near layer also breathes, so the motion
+     reads as air rather than as a sliding sheet. */
+  :root:is(.dark, [data-theme="dark"], [data-appearance-theme="dark"]) body::before,
+  :root:is(.dark, [data-theme="dark"], [data-appearance-theme="dark"]) body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-repeat: no-repeat;
+  }
+
+  :root:is(.dark, [data-theme="dark"], [data-appearance-theme="dark"]) body::before {
+    background-color: rgba(20, 20, 21, .42);
+    background-image:
+      radial-gradient(closest-side, rgba(20, 20, 21, .985) 0%, rgba(20, 20, 21, .82) 55%, rgba(20, 20, 21, 0) 100%),
+      radial-gradient(closest-side, rgba(20, 20, 21, .985) 0%, rgba(20, 20, 21, .82) 55%, rgba(20, 20, 21, 0) 100%),
+      radial-gradient(closest-side, rgba(20, 20, 21, .985) 0%, rgba(20, 20, 21, .82) 55%, rgba(20, 20, 21, 0) 100%),
+      radial-gradient(closest-side, rgba(20, 20, 21, .985) 0%, rgba(20, 20, 21, .82) 55%, rgba(20, 20, 21, 0) 100%),
+      radial-gradient(closest-side, rgba(20, 20, 21, .985) 0%, rgba(20, 20, 21, .82) 55%, rgba(20, 20, 21, 0) 100%),
+      radial-gradient(closest-side, rgba(20, 20, 21, .985) 0%, rgba(20, 20, 21, .82) 55%, rgba(20, 20, 21, 0) 100%);
+    background-size: 62vw 70vh, 70vw 62vh, 58vw 74vh, 66vw 66vh, 74vw 58vh, 60vw 68vh;
+    animation: cm-haze-far 197s linear infinite;
+  }
+
+  :root:is(.dark, [data-theme="dark"], [data-appearance-theme="dark"]) body::after {
+    background-image:
+      radial-gradient(closest-side, rgba(20, 20, 21, .93) 0%, rgba(20, 20, 21, .62) 55%, rgba(20, 20, 21, 0) 100%),
+      radial-gradient(closest-side, rgba(20, 20, 21, .93) 0%, rgba(20, 20, 21, .62) 55%, rgba(20, 20, 21, 0) 100%),
+      radial-gradient(closest-side, rgba(20, 20, 21, .93) 0%, rgba(20, 20, 21, .62) 55%, rgba(20, 20, 21, 0) 100%),
+      radial-gradient(closest-side, rgba(20, 20, 21, .93) 0%, rgba(20, 20, 21, .62) 55%, rgba(20, 20, 21, 0) 100%),
+      radial-gradient(closest-side, rgba(20, 20, 21, .93) 0%, rgba(20, 20, 21, .62) 55%, rgba(20, 20, 21, 0) 100%);
+    background-size: 34vw 40vh, 40vw 34vh, 30vw 44vh, 38vw 38vh, 44vw 30vh;
+    animation: cm-haze-near 139s linear infinite, cm-breathe 23s ease-in-out infinite alternate;
+  }
+
+  @keyframes cm-haze-far {
+    0.0% { background-position: 100.1% 25.8%, 29.1% 24.9%, 47.7% 43.9%, 62.8% 50.1%, 67.5% 95.3%, 37.4% 1.9%; }
+    5.56% { background-position: 95.2% 53.0%, 41.5% 25.0%, 30.7% 32.6%, 85.0% 48.8%, 81.0% 78.8%, 30.2% 25.4%; }
+    11.11% { background-position: 86.8% 56.8%, 51.4% 43.6%, 32.6% 32.2%, 89.3% 50.9%, 92.2% 67.3%, 22.2% 46.1%; }
+    16.67% { background-position: 75.9% 33.3%, 57.4% 62.0%, 52.6% 42.9%, 73.5% 56.2%, 99.7% 66.1%, 14.3% 54.3%; }
+    22.22% { background-position: 63.7% 6.0%, 58.8% 61.9%, 81.3% 59.6%, 45.1% 64.0%, 102.7% 75.9%, 7.5% 46.1%; }
+    27.78% { background-position: 51.8% 2.3%, 55.4% 43.3%, 105.2% 74.5%, 17.3% 73.4%, 100.6% 92.0%, 2.6% 25.5%; }
+    33.33% { background-position: 41.6% 25.8%, 47.7% 24.9%, 113.2% 80.7%, 3.2% 83.3%, 94.0% 106.9%, 0.3% 2.0%; }
+    38.89% { background-position: 34.4% 53.0%, 36.7% 25.0%, 101.5% 75.3%, 9.3% 92.4%, 83.4% 113.7%, 0.7% -13.4%; }
+    44.44% { background-position: 30.9% 56.8%, 23.5% 43.6%, 75.7% 60.7%, 32.9% 99.7%, 70.2% 109.0%, 3.9% -13.5%; }
+    50.0% { background-position: 31.7% 33.3%, 9.8% 62.0%, 47.7% 43.9%, 62.8% 104.3%, 56.0% 95.3%, 9.4% 1.9%; }
+    55.56% { background-position: 36.6% 6.0%, -2.7% 61.9%, 30.7% 32.6%, 85.0% 105.6%, 42.5% 78.8%, 16.7% 25.4%; }
+    61.11% { background-position: 45.0% 2.3%, -12.5% 43.3%, 32.6% 32.2%, 89.3% 103.5%, 31.3% 67.3%, 24.7% 46.1%; }
+    66.67% { background-position: 56.0% 25.8%, -18.5% 24.9%, 52.6% 42.9%, 73.5% 98.2%, 23.8% 66.1%, 32.6% 54.3%; }
+    72.22% { background-position: 68.1% 53.0%, -19.9% 25.0%, 81.3% 59.6%, 45.1% 90.4%, 20.9% 75.9%, 39.4% 46.1%; }
+    77.78% { background-position: 80.0% 56.8%, -16.5% 43.6%, 105.2% 74.5%, 17.3% 81.0%, 22.9% 92.0%, 44.3% 25.5%; }
+    83.33% { background-position: 90.2% 33.3%, -8.9% 62.0%, 113.2% 80.7%, 3.2% 71.1%, 29.6% 106.9%, 46.6% 2.0%; }
+    88.89% { background-position: 97.5% 6.0%, 2.2% 61.9%, 101.5% 75.3%, 9.3% 62.0%, 40.2% 113.7%, 46.2% -13.4%; }
+    94.44% { background-position: 100.9% 2.3%, 15.4% 43.3%, 75.7% 60.7%, 32.9% 54.7%, 53.3% 109.0%, 43.0% -13.5%; }
+    100.0% { background-position: 100.1% 25.8%, 29.1% 24.9%, 47.7% 43.9%, 62.8% 50.1%, 67.5% 95.3%, 37.4% 1.9%; }
+  }
+
+
+  @keyframes cm-haze-near {
+    0.0% { background-position: 26.1% 47.0%, 81.1% 77.5%, 46.0% 66.2%, 65.6% 64.9%, 90.2% 80.1%; }
+    5.56% { background-position: 34.5% 31.5%, 85.3% 76.7%, 34.4% 51.8%, 39.7% 73.1%, 78.2% 71.8%; }
+    11.11% { background-position: 44.8% 7.8%, 84.4% 71.3%, 22.0% 35.9%, 21.2% 82.9%, 67.0% 62.5%; }
+    16.67% { background-position: 55.6% -0.4%, 78.6% 62.0%, 10.5% 26.1%, 18.6% 93.0%, 58.2% 53.5%; }
+    22.22% { background-position: 65.8% 15.1%, 68.5% 49.8%, 1.1% 26.9%, 33.2% 102.4%, 52.8% 45.8%; }
+    27.78% { background-position: 74.0% 38.9%, 55.3% 36.3%, -4.9% 38.0%, 58.2% 109.8%, 51.3% 40.4%; }
+    33.33% { background-position: 79.2% 47.0%, 40.7% 23.1%, -6.9% 54.1%, 81.8% 114.4%, 54.1% 37.8%; }
+    38.89% { background-position: 81.0% 31.5%, 26.4% 11.8%, -4.6% 67.8%, 93.0% 115.5%, 60.8% 38.5%; }
+    44.44% { background-position: 78.9% 7.8%, 14.1% 3.7%, 1.7% 72.5%, 86.6% 113.2%, 70.5% 42.3%; }
+    50.0% { background-position: 73.3% -0.4%, 5.4% -0.1%, 11.3% 66.2%, 65.6% 107.6%, 82.1% 48.8%; }
+    55.56% { background-position: 64.9% 15.1%, 1.2% 0.7%, 22.9% 51.8%, 39.7% 99.4%, 94.1% 57.1%; }
+    61.11% { background-position: 54.7% 38.9%, 2.0% 6.1%, 35.3% 35.9%, 21.2% 89.6%, 105.3% 66.4%; }
+    66.67% { background-position: 43.8% 47.0%, 7.9% 15.4%, 46.8% 26.1%, 18.6% 79.5%, 114.1% 75.4%; }
+    72.22% { background-position: 33.7% 31.5%, 18.0% 27.6%, 56.2% 26.9%, 33.2% 70.1%, 119.5% 83.1%; }
+    77.78% { background-position: 25.5% 7.8%, 31.1% 41.1%, 62.2% 38.0%, 58.2% 62.7%, 121.0% 88.5%; }
+    83.33% { background-position: 20.2% -0.4%, 45.7% 54.3%, 64.2% 54.1%, 81.8% 58.1%, 118.2% 91.1%; }
+    88.89% { background-position: 18.5% 15.1%, 60.0% 65.6%, 61.9% 67.8%, 93.0% 57.0%, 111.5% 90.4%; }
+    94.44% { background-position: 20.5% 38.9%, 72.3% 73.7%, 55.6% 72.5%, 86.6% 59.3%, 101.8% 86.6%; }
+    100.0% { background-position: 26.1% 47.0%, 81.1% 77.5%, 46.0% 66.2%, 65.6% 64.9%, 90.2% 80.1%; }
+  }
+
+
+  @keyframes cm-breathe {
+    from { opacity: .8; }
+    to   { opacity: 1; }
+  }
+
+  /* 5. Sidebar: a calm solid pane ------------- */
+  :root:is(.dark, [data-theme="dark"], [data-appearance-theme="dark"]) :is(.app-shell-left-panel, #app-shell-sidebar, [data-testid="sidebar"]) {
+    background: #121213 !important;   /* sidebar color; keeps the dots out */
+    -webkit-backdrop-filter: none;
+            backdrop-filter: none;
+  }
+
+  /* the open sidebar floats as a rounded card, as in Dot Tab */
+  :root:is(.dark, [data-theme="dark"], [data-appearance-theme="dark"]) .app-shell-left-panel {
+    margin: 10px 0 10px 10px !important;
+    height: calc(100% - 20px) !important;
+    border: 0 !important;
+    border-radius: 16px !important;
+    box-shadow:
+      0 1px 2px rgba(0, 0, 0, .3),
+      0 16px 40px -22px rgba(0, 0, 0, .85) !important;
+  }
+
+  /* closed: the panel keeps its open width, so drop the fill and shadow */
+  :root:is(.dark, [data-theme="dark"], [data-appearance-theme="dark"]) [data-app-shell-sidebar-open="false"] :is(.app-shell-left-panel, #app-shell-sidebar, [data-testid="sidebar"]) {
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  /* the inner layers follow the card's rounded corners */
+  :root:is(.dark, [data-theme="dark"], [data-appearance-theme="dark"]) .app-shell-left-panel > div:first-child,
+  :root:is(.dark, [data-theme="dark"], [data-appearance-theme="dark"]) :is(#app-shell-sidebar, [data-testid="sidebar"]) {
+    border-radius: 16px !important;
+  }
+
+  /* ChatGPT lays a solid plate inside the sidebar; clear it so the glass
+     and the dots show through */
+  :root:is(.dark, [data-theme="dark"], [data-appearance-theme="dark"]) #app-shell-sidebar .bg-surface {
+    background-color: transparent !important;
+  }
+
+  :root:is(.dark, [data-theme="dark"], [data-appearance-theme="dark"]) .app-shell-left-panel :is(nav, [data-app-navigation-rail]) {
+    background: transparent !important;
+  }
+
+  :root:is(.dark, [data-theme="dark"], [data-appearance-theme="dark"]) .app-shell-left-panel :is(button, a):not(.group *):hover,
+  :root:is(.dark, [data-theme="dark"], [data-appearance-theme="dark"]) .app-shell-left-panel .group:hover {
+    background-color: var(--cm-hover) !important;
+  }
+
+  /* the current row: a quiet silver plate with a thin lit edge */
+  :root:is(.dark, [data-theme="dark"], [data-appearance-theme="dark"]) .app-shell-left-panel :is([aria-current="page"], [data-selected="true"]):not(:is([aria-current="page"], [data-selected="true"]) *) {
+    color: var(--cm-silver-hi) !important;
+    background: linear-gradient(90deg, rgba(217, 221, 226, .12), rgba(217, 221, 226, .03)) !important;
+    box-shadow: inset 2px 0 rgba(235, 238, 242, .75), inset 0 0 0 1px rgba(255, 255, 255, .05) !important;
+  }
+
+  /* the divider beside the card. The resize handle is only made
+     invisible, so it can still be grabbed */
+  :root:is(.dark, [data-theme="dark"], [data-appearance-theme="dark"]) [data-panel-resizer="vertical"] {
+    opacity: 0 !important;
+  }
+  :root:is(.dark, [data-theme="dark"], [data-appearance-theme="dark"]) [data-app-shell-main-surface],
+  :root:is(.dark, [data-theme="dark"], [data-appearance-theme="dark"]) [data-app-shell-main-surface]::before,
+  :root:is(.dark, [data-theme="dark"], [data-appearance-theme="dark"]) [data-app-shell-main-surface]::after {
+    border-inline-start-color: transparent !important;
+    box-shadow: none !important;
+  }
+
+  /* 6. Composer: Dot Tab's thin glass with a slow silver rim --------- */
+  /* ChatGPT rounds a different layer depending on the page: the inner body
+     on a new chat, the surface around it inside a conversation. Both sit
+     on the same box, so the glass always goes on the surface, with its
+     corners fixed, and the body inside is left clear. */
+  :root:is(.dark, [data-theme="dark"], [data-appearance-theme="dark"]) [data-chatgpt-composer] [data-composer-surface-variant] {
+    position: relative !important;
+    border-radius: 26px !important;
+    background: linear-gradient(170deg, rgba(255, 255, 255, .045) 0%, rgba(255, 255, 255, .015) 60%, rgba(255, 255, 255, .025) 100%) !important;
+    -webkit-backdrop-filter: blur(1.6px) saturate(1.1);
+            backdrop-filter: blur(1.6px) saturate(1.1);
+    border: 1px solid rgba(255, 255, 255, .12) !important;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, .05),
+      0 10px 30px -18px rgba(0, 0, 0, .8) !important;
+  }
+
+  :root:is(.dark, [data-theme="dark"], [data-appearance-theme="dark"]) [data-chatgpt-composer] [data-composer-body] {
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+  }
+
+  /* the rim: a conic gradient on a 1px ring, cut out with a mask */
+  :root:is(.dark, [data-theme="dark"], [data-appearance-theme="dark"]) [data-chatgpt-composer] [data-composer-surface-variant]::before {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    padding: 1px;
+    border-radius: inherit;
+    pointer-events: none;
+    z-index: 1;
+    background: conic-gradient(from var(--cm-angle),
+      rgba(255, 255, 255, 0) 0deg,
+      rgba(255, 255, 255, 0) 50deg,
+      rgba(235, 238, 242, .75) 100deg,
+      rgba(200, 205, 212, .2) 150deg,
+      rgba(255, 255, 255, 0) 210deg,
+      rgba(255, 255, 255, 0) 360deg);
+    mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    mask-composite: exclude;
+    animation: cm-turn 18s linear infinite;
+    opacity: .6;
+    transition: opacity 240ms ease;
+  }
+
+  :root:is(.dark, [data-theme="dark"], [data-appearance-theme="dark"]) [data-chatgpt-composer]:focus-within [data-composer-surface-variant]::before {
+    opacity: 1;
+    animation-duration: 9s;
+  }
+
+  @keyframes cm-turn {
+    to { --cm-angle: 360deg; }
+  }
+
+  :root:is(.dark, [data-theme="dark"], [data-appearance-theme="dark"]) :is(#prompt-textarea, [data-composer-markdown], [data-chatgpt-composer] [contenteditable="true"]) {
+    color: var(--cm-ink) !important;
+    caret-color: var(--cm-silver-hi) !important;
+  }
+
+  :root:is(.dark, [data-theme="dark"], [data-appearance-theme="dark"]) [data-chatgpt-composer] :is([data-placeholder]::before, textarea::placeholder) {
+    color: var(--cm-faint) !important;
+    opacity: 1 !important;
+  }
+
+  /* Sticky page headers (Scheduled, Library ...) paint a solid plate on
+     their ::before; make it frosted glass so the night shows through. */
+  :root:is(.dark, [data-theme="dark"], [data-appearance-theme="dark"]) [style*="--header-content-start"]::before {
+    background: rgba(20, 20, 21, .55) !important;
+    -webkit-backdrop-filter: blur(10px) saturate(1.05);
+            backdrop-filter: blur(10px) saturate(1.05);
+  }
+
+  /* 7. Conversation, menus, code ------------------------------------- */
+  :root:is(.dark, [data-theme="dark"], [data-appearance-theme="dark"]) :is([role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]):not(:is([role="dialog"], [role="alertdialog"]) *) {
+    color: var(--cm-ink) !important;
+    background: rgba(22, 22, 24, .78) !important;
+    -webkit-backdrop-filter: blur(3px) saturate(1.15);
+            backdrop-filter: blur(3px) saturate(1.15);
+    border-color: var(--cm-line-strong) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .2), var(--cm-shadow) !important;
+  }
+
+  :root:is(.dark, [data-theme="dark"], [data-appearance-theme="dark"]) pre {
+    background: rgba(14, 14, 15, .85) !important;
+    border: 1px solid var(--cm-line) !important;
+    border-inline-start: 2px solid rgba(217, 221, 226, .55) !important;
+  }
+
+  :root:is(.dark, [data-theme="dark"], [data-appearance-theme="dark"]) :is(hr, [role="separator"]:not([aria-orientation="vertical"])) {
+    border-color: var(--cm-line) !important;
+  }
+
+  /* home screen: the greeting becomes the knot + "ChatGPT" wordmark.
+     The knot is ChatGPT's own favicon used as a mask, so it takes the
+     ink color. Its file name carries a hash; if an update renames it,
+     only the knot disappears and the wordmark stays */
+  :root:is(.dark, [data-theme="dark"], [data-appearance-theme="dark"]) div.text-center.select-none:has(> h1.heading-xl) > * {
+    visibility: hidden !important;
+  }
+  :root:is(.dark, [data-theme="dark"], [data-appearance-theme="dark"]) div.text-center.select-none:has(> h1.heading-xl)::after {
+    content: "ChatGPT";
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding-left: 1.5em;
+    visibility: visible;
+    font-size: 36px;
+    font-weight: 500;
+    transform: translateY(-20px);
+    letter-spacing: -.01em;
+    color: var(--cm-ink);
+    pointer-events: none;
+  }
+  :root:is(.dark, [data-theme="dark"], [data-appearance-theme="dark"]) div.text-center.select-none:has(> h1.heading-xl)::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    z-index: 1;
+    width: 1.2em;
+    height: 1.2em;
+    font-size: 36px;
+    transform: translate(calc(-50% - 2.15em), calc(-50% - 20px));
+    background: var(--cm-ink);
+    -webkit-mask: url("https://chatgpt.com/cdn/assets/startup-v2/optimized/assets/favicon-light.2e21f504de.svg") center / contain no-repeat;
+            mask: url("https://chatgpt.com/cdn/assets/startup-v2/optimized/assets/favicon-light.2e21f504de.svg") center / contain no-repeat;
+    pointer-events: none;
+  }
+
+  /* send button while the composer is empty: ChatGPT fades it to 50%
+     opacity, which reads as a clouded, muddy button (Chat, Work and Codex
+     composers all use the same button class). Keep the accent at
+     full strength and only soften the arrow */
+  :root:is(.dark, [data-theme="dark"], [data-appearance-theme="dark"]) button.bg-composer-primary:is(:disabled, [aria-disabled="true"], .opacity-50) {
+    opacity: 1 !important;
+    background-color: var(--color-accent, var(--cm-silver)) !important;
+    color: color-mix(in srgb, var(--cm-night) 55%, var(--color-accent, var(--cm-silver))) !important;
+  }
+
+  /* keyboard focus ring on buttons, links and tabs only; text fields keep
+     ChatGPT's own focus, or a square box appears while typing */
+  :root:is(.dark, [data-theme="dark"], [data-appearance-theme="dark"]) :is(button, a, [role="tab"]):focus-visible {
+    outline: 2px solid rgba(235, 238, 242, .7) !important;
+    outline-offset: 3px !important;
+  }
+
+  :root:is(.dark, [data-theme="dark"], [data-appearance-theme="dark"]) ::selection {
+    background: rgba(217, 221, 226, .28) !important;
+    color: #ffffff !important;
+  }
+
+  :root:is(.dark, [data-theme="dark"], [data-appearance-theme="dark"]) * {
+    scrollbar-color: rgba(255, 255, 255, .14) transparent;
+  }
+
+  /* 8. Reduced motion ----------------------------------------------- */
+  @media (prefers-reduced-motion: reduce) {
+    :root:is(.dark, [data-theme="dark"], [data-appearance-theme="dark"])::after,
+    :root:is(.dark, [data-theme="dark"], [data-appearance-theme="dark"]) body::before,
+    :root:is(.dark, [data-theme="dark"], [data-appearance-theme="dark"]) body::after,
+    :root:is(.dark, [data-theme="dark"], [data-appearance-theme="dark"]) [data-chatgpt-composer] [data-composer-surface-variant]::before {
+      animation: none !important;
+    }
+  }
+
+  :root[data-reduced-motion="true"]:is(.dark, [data-theme="dark"], [data-appearance-theme="dark"]) :is(body, [data-chatgpt-composer] [data-composer-surface-variant])::before,
+  :root[data-reduced-motion="true"]:is(.dark, [data-theme="dark"], [data-appearance-theme="dark"]) body::after,
+  :root[data-reduced-motion="true"]:is(.dark, [data-theme="dark"], [data-appearance-theme="dark"])::after {
+    animation: none !important;
+  }
+}
